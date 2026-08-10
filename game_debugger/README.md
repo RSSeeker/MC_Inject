@@ -1,5 +1,7 @@
 # game_debugger —— Minecraft 进程内调试工具（仅供学习 / 本地调试）
 
+[![build](https://github.com/RSSeeker/MC_Inject/actions/workflows/build-release.yml/badge.svg)](https://github.com/RSSeeker/MC_Inject/actions/workflows/build-release.yml)
+
 > ⚠️ **仅供学习与本地调试**。本工具能读取/修改游戏内存里的数据，
 > 用在线服务器作弊违反 Minecraft EULA，可能被封号并破坏其他玩家的体验。
 > 请只在本地单机或自己的测试环境使用，改动数据的后果自行承担。
@@ -33,6 +35,15 @@ cd D:\vscode\MC_Inject\game_debugger
 运行时释放到 `%TEMP%\game_debugger_runtime\` 再注入。**只要拷走 gui.exe
 一个文件就能用**，不需要旁边的 DLL/class。`injector.exe`/`client.exe`/
 `debug_hook.dll` 仅供开发调试使用。
+
+**Java 8+ 兼容**：载荷 `GameDebug.class` 用 `--release 8` 编译（class
+版本 52），任何 Java 8+ 的 JVM 都能加载；JNI 附加本身没有版本要求。
+JDK 25+ 自动走 `ClassLoader.defineClass` 回退，老 JDK 走
+`Unsafe.defineClass`，两者都已内置。
+
+**自动构建**：GitHub Actions（`.github/workflows/build-release.yml`）
+每次推送到 `main` 自动构建并上传 `gui.exe` 工件；推送 `v*` 标签时
+自动发布 Release 并附带 exe。本地构建命令不变：`.\build.ps1`。
 
 ## 使用
 

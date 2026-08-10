@@ -1,8 +1,11 @@
+param(
+    [string]$Generator = "Ninja"
+)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
 # Phase 1: injector/client/debug_hook (gui is EXCLUDE_FROM_ALL, built in phase 2)
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake -S . -B build -G $Generator -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 
 # Compile the Java payload and put GameDebug.class next to the DLL
@@ -18,7 +21,8 @@ if (-not $javac) {
 $tmp = Join-Path $env:TEMP 'game_debugger_payload'
 if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
 New-Item -ItemType Directory -Path $tmp | Out-Null
-& $javacPath --release 17 -encoding UTF-8 -d $tmp .\payload\GameDebug.java
+# --release 8: 载荷 class 兼容 Java 8+（JNI 附加本身任何 Java 版本都支持）
+& $javacPath --release 8 -encoding UTF-8 -d $tmp .\payload\GameDebug.java
 Copy-Item (Join-Path $tmp 'com\example\debug\GameDebug.class') .\build\GameDebug.class -Force
 
 # Generate embedded_files.h (bake debug_hook.dll + GameDebug.class into gui.exe)

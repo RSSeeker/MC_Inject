@@ -323,7 +323,7 @@ public final class GameDebug {
     // ---------------- 游戏对象访问 ----------------
     private static Object mcInstance() throws Exception {
         Class<?> mc = gameClass("net.minecraft.client.Minecraft");
-        for (String name : new String[] {"getInstance", "method_1476"}) {
+        for (String name : new String[] {"getInstance", "getMinecraft", "method_1476"}) {
             try {
                 Method m = mc.getMethod(name);
                 m.setAccessible(true);
@@ -350,6 +350,15 @@ public final class GameDebug {
                 if (p != null) return p;
             } catch (NoSuchMethodException e) {
             }
+        }
+        // 老版本（1.12 及以前）的玩家字段叫 thePlayer
+        try {
+            Field f = mc.getClass().getDeclaredField("thePlayer");
+            f.setAccessible(true);
+            Object p = f.get(mc);
+            if (p != null) return p;
+        } catch (NoSuchFieldException e) {
+            // 继续
         }
         throw new RuntimeException("cannot get player (are you in a world?)");
     }
