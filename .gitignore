@@ -4,3 +4,14 @@ build/
 *.exe
 *.dll
 *.dll.a
+*.lib
+*.exp
+*.res
+*.class
+
+# 测试与构建的临时产物
+test/FakeMc/classes/
+build/payloadtest/
+build/payloadhost/
+build/.mcinject/
+third_party/ecj-*.jar

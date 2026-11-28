@@ -1,0 +1,14 @@
+.help
+.props java
+.threads
+.gc
+.uptime
+import java.util.List;
+.imports
+.class net.minecraft.client.Minecraft
+.methods net.minecraft.client.Minecraft
+.fields net.minecraft.client.Minecraft
+.cp
+.dir
+.log
+.exit

@@ -1,0 +1,9 @@
+1+1
+System.getProperty("java.version")
+System.out.println("hello-from-snippet")
+.pid
+.loader
+net.minecraft.client.Minecraft.getMinecraft()
+net.minecraft.client.Minecraft.getMinecraft().getVersion()
+mc(net.minecraft.client.Minecraft.class).getVersion()
+.exit

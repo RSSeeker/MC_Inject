@@ -14,46 +14,46 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Java (javac; payload compiles with --release 8)
+      - name: Setup JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
-      - name: Setup MSYS2 MinGW toolchain
-        uses: msys2/setup-msys2@v2
-        with:
-          msystem: MINGW64
-          update: false
-          install: >-
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-cmake
-            mingw-w64-x86_64-make
-
-      - name: Add MinGW to PATH
-        shell: pwsh
-        run: echo "C:\msys64\mingw64\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-
-      - name: Build single-file GUI
-        shell: pwsh
-        run: .\game_debugger\build.ps1 -Generator "MinGW Makefiles"
-
-      - name: Sanity check (single exe + Java 8 payload)
+      - name: Prepare ECJ
         shell: pwsh
         run: |
-          Get-Item game_debugger\build\gui.exe | Select-Object Name, Length
-          $b = [System.IO.File]::ReadAllBytes('game_debugger\build\GameDebug.class')
-          $major = ($b[6] -shl 8) -bor $b[7]
-          if ($major -gt 52) { throw "GameDebug.class requires newer Java than 8 (major=$major)" }
+          New-Item -ItemType Directory -Force third_party | Out-Null
+          if (-not (Test-Path third_party\ecj-3.21.0.jar)) {
+            Invoke-WebRequest -Uri https://repo1.maven.org/maven2/org/eclipse/jdt/ecj/3.21.0/ecj-3.21.0.jar -OutFile third_party\ecj-3.21.0.jar
+          }
+          Get-Item third_party\ecj-3.21.0.jar | Select-Object Name, Length
+
+      - name: Build (agent.jar + payload.dll + MCInject.exe)
+        shell: pwsh
+        run: .\build.ps1
+
+      - name: Verify Java 8 bytecode
+        shell: pwsh
+        run: |
+          $class = 'build\agent-classes\com\mcinject\agent\Bootstrap.class'
+          $bytes = [System.IO.File]::ReadAllBytes($class)
+          $major = ($bytes[6] -shl 8) -bor $bytes[7]
+          Write-Host "$class major=$major"
+          if ($major -gt 52) { throw "agent 需要 Java 8 兼容字节码（major=$major）" }
+
+      - name: End-to-end payload test
+        shell: pwsh
+        run: .\test\run_payload_test.ps1 -Label jdk21
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: gui-exe
-          path: game_debugger/build/gui.exe
+          name: MCInject
+          path: build/MCInject.exe
 
       - name: Publish GitHub Release (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: game_debugger/build/gui.exe
+          files: build/MCInject.exe
