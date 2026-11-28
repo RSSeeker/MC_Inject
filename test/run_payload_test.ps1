@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$JavaExe = "C:\Users\Jiang\AppData\Local\Programs\jdk\jdk-21.0.13\bin\java.exe",
+    [string]$JavaExe = "",
     [string]$Label = "jdk21",
     [string]$Script = "test\e2e-script.txt",
     [switch]$SkipConsolePhase
@@ -8,6 +8,22 @@
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
+
+# 未指定 -JavaExe 时自行查找：JAVA_HOME → PATH
+if (-not $JavaExe) {
+    $candidate = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME "bin\java.exe" } else { "" }
+    if ($candidate -and (Test-Path -LiteralPath $candidate)) {
+        $JavaExe = $candidate
+    } else {
+        $found = Get-Command "java.exe" -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($found) { $JavaExe = $found.Source }
+    }
+}
+if (-not $JavaExe -or -not (Test-Path -LiteralPath $JavaExe)) {
+    Write-Host "找不到 java.exe：请用 -JavaExe 指定，或设置 JAVA_HOME。" -ForegroundColor Red
+    exit 1
+}
+Write-Host "使用 java: $JavaExe"
 
 $payloadDir = Join-Path $root "build\payloadtest\$Label\1.0.0"
 $hostClasses = Join-Path $root "build\payloadhost\classes"
